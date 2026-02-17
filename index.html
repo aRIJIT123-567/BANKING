@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>3D Banking Dashboard</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI;
+  background:linear-gradient(90deg,#020617,#0f172a);
+  color:white;
+}
+
+/* TOP CONTROL BAR */
+.topbar{
+  background:#e5e5e5;
+  padding:10px;
+  color:black;
+}
+button{padding:8px 14px;font-weight:bold;border:none;border-radius:5px}
+.deposit{background:#00ff3c}
+.withdraw{background:#ff2b2b;color:white}
+.transfer{background:#00d0d0}
+.simulate{background:#ffcc00}
+
+/* 3D CARDS */
+.cards{
+ display:flex;
+ justify-content:center;
+ gap:30px;
+ padding:30px;
+}
+.card{
+ width:200px;
+ background:#1e293b;
+ border-radius:20px;
+ padding:20px;
+ text-align:center;
+ box-shadow:0 10px 25px black;
+ transform-style:preserve-3d;
+ transition:0.5s;
+}
+.card:hover{
+ transform:rotateY(15deg) rotateX(10deg) scale(1.05);
+}
+.bank{font-size:60px}
+.balance{color:#22c55e;font-size:24px;margin-top:10px}
+
+/* PANELS */
+.container{display:flex;height:50vh}
+.left{width:25%;background:#f4f4f4;color:black;padding:10px}
+.right{width:75%;padding:10px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;background:white;color:black}
+th,td{border:1px solid #999;padding:8px;text-align:center}
+</style>
+</head>
+
+<body>
+
+<!-- CONTROL BAR -->
+<div class="topbar">
+ Select Account:
+ <select id="accountSelect"></select>
+ Amount: <input id="amount" type="number">
+ <button class="deposit" onclick="deposit()">DEPOSIT</button>
+ <button class="withdraw" onclick="withdraw()">WITHDRAW</button>
+ Transfer To:
+ <select id="transferTo"></select>
+ <button class="transfer" onclick="transfer()">TRANSFER</button>
+ <button class="simulate" onclick="simulateThreads()">SIMULATE 100 TXNS</button>
+</div>
+
+<!-- 3D USER CARDS -->
+<div class="cards" id="cards"></div>
+
+<div class="container">
+
+<div class="left">
+<h3>Live Balances</h3>
+<div id="balances"></div>
+<h4 id="total"></h4>
+</div>
+
+<div class="right">
+<h3>Transactions</h3>
+<table>
+<tr><th>ID</th><th>TYPE</th><th>DETAILS</th><th>AMOUNT</th></tr>
+<tbody id="txnTable"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+let users=[
+ {name:"Ranjan",balance:10000},
+ {name:"Rudra",balance:15000},
+ {name:"Harjit",balance:12000},
+ {name:"Arijit",balance:18000},
+ {name:"Surya",balance:20000}
+];
+
+let txnId=1;
+
+/* DROPDOWN */
+users.forEach((u,i)=>{
+ accountSelect.innerHTML+=`<option value=${i}>${u.name}</option>`;
+ transferTo.innerHTML+=`<option value=${i}>${u.name}</option>`;
+});
+
+/* RENDER 3D CARDS */
+function renderCards(){
+ cards.innerHTML="";
+ users.forEach(u=>{
+   cards.innerHTML+=`
+   <div class="card">
+    <div class="bank">🏦</div>
+    <h3>${u.name}</h3>
+    <div class="balance">₹ ${u.balance}</div>
+   </div>`;
+ });
+}
+
+/* BALANCE PANEL */
+function renderBalances(){
+ let html="",total=0;
+ users.forEach((u,i)=>{
+   html+=`Account${i+1} - ${u.name}: ₹${u.balance}<br>`;
+   total+=u.balance;
+ });
+ balances.innerHTML=html;
+ total.innerHTML="Total System Balance: ₹"+total;
+ renderCards();
+}
+
+/* LOG TABLE */
+function log(type,details,amt){
+ txnTable.innerHTML+=`<tr>
+ <td>${txnId++}</td><td>${type}</td><td>${details}</td><td>₹${amt}</td></tr>`;
+}
+
+/* ACTIONS */
+function deposit(){
+ let i=accountSelect.value,amt=parseInt(amount.value);
+ users[i].balance+=amt;
+ log("Deposit",users[i].name,amt);
+ renderBalances();
+}
+
+function withdraw(){
+ let i=accountSelect.value,amt=parseInt(amount.value);
+ if(users[i].balance>=amt){
+   users[i].balance-=amt;
+   log("Withdraw",users[i].name,amt);
+ }
+ renderBalances();
+}
+
+function transfer(){
+ let f=accountSelect.value,t=transferTo.value,amt=parseInt(amount.value);
+ if(users[f].balance>=amt){
+   users[f].balance-=amt;
+   users[t].balance+=amt;
+   log("Transfer",users[f].name+" → "+users[t].name,amt);
+ }
+ renderBalances();
+}
+
+/* AUTO THREAD SIMULATION */
+function simulateThreads(){
+ for(let i=0;i<100;i++){
+   let f=Math.floor(Math.random()*5);
+   let t=Math.floor(Math.random()*5);
+   let amt=Math.floor(Math.random()*500);
+   if(users[f].balance>=amt){
+     users[f].balance-=amt;
+     users[t].balance+=amt;
+     log("Auto Transfer",users[f].name+"→"+users[t].name,amt);
+   }
+ }
+ renderBalances();
+}
+
+renderBalances();
+</script>
+
+</body>
+</html>
